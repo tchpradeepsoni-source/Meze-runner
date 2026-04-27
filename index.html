@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Fixed Runner Game</title>
+<style>
+body{margin:0;background:#000;overflow:hidden}
+canvas{display:block;margin:auto;background:#111}
+</style>
+</head>
+<body>
+
+<canvas id="game" width="360" height="600"></canvas>
+
+<script>
+
+const c=document.getElementById("game").getContext("2d");
+
+const lanes=[90,180,270];
+
+// images (SAFE LOAD)
+let playerImg=new Image();
+let obsImg=new Image();
+let coinImg=new Image();
+
+playerImg.src="player.png";
+obsImg.src="obstacle.png";
+coinImg.src="coin.png";
+
+// fallback check
+playerImg.onerror=()=>console.log("player.png not found");
+obsImg.onerror=()=>console.log("obstacle.png not found");
+coinImg.onerror=()=>console.log("coin.png not found");
+
+// player
+let p={lane:1,y:500};
+
+// objects
+let obs=[],coins=[];
+
+let score=0;
+let speed=4;
+let run=true;
+
+// swipe
+let sx=0;
+
+document.addEventListener("touchstart",e=>{
+sx=e.touches[0].clientX;
+});
+
+document.addEventListener("touchend",e=>{
+if(!run) return;
+let dx=e.changedTouches[0].clientX-sx;
+
+if(dx>40 && p.lane<2) p.lane++;
+if(dx<-40 && p.lane>0) p.lane--;
+});
+
+// spawn
+function spawn(){
+if(Math.random()<0.6){
+obs.push({lane:Math.floor(Math.random()*3),y:-50});
+}else{
+coins.push({lane:Math.floor(Math.random()*3),y:-50});
+}
+}
+
+// loop
+function loop(){
+if(!run) return;
+
+c.clearRect(0,0,360,600);
+
+// road
+c.fillStyle="#111";
+c.fillRect(0,0,360,600);
+
+// lanes
+c.strokeStyle="#333";
+for(let i=0;i<3;i++){
+c.beginPath();
+c.moveTo(lanes[i],0);
+c.lineTo(lanes[i],600);
+c.stroke();
+}
+
+// player
+let px=lanes[p.lane];
+c.drawImage(playerImg,px-20,p.y,40,40);
+
+// obstacles
+for(let i=0;i<obs.length;i++){
+let o=obs[i];
+o.y+=speed;
+
+c.drawImage(obsImg,lanes[o.lane]-20,o.y,40,40);
+
+if(o.lane===p.lane && Math.abs(o.y-p.y)<25){
+gameOver();
+}
+
+if(o.y>650) obs.splice(i,1);
+}
+
+// coins
+for(let i=0;i<coins.length;i++){
+let co=coins[i];
+co.y+=speed;
+
+c.drawImage(coinImg,lanes[co.lane]-10,co.y,20,20);
+
+if(co.lane===p.lane && Math.abs(co.y-p.y)<25){
+score+=10;
+coins.splice(i,1);
+}
+
+if(co.y>650) coins.splice(i,1);
+}
+
+// score
+score++;
+c.fillStyle="white";
+c.fillText("Score: "+score,10,20);
+
+// speed
+if(score%300===0) speed+=0.5;
+
+// spawn
+if(Math.random()<0.04) spawn();
+
+requestAnimationFrame(loop);
+}
+
+// game over
+function gameOver(){
+run=false;
+setTimeout(()=>{
+alert("Game Over Score: "+score);
+location.reload();
+},100);
+}
+
+loop();
+
+</script>
+
+</body>
+</html>
